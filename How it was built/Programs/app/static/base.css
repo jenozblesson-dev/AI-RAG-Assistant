@@ -1,0 +1,14 @@
+:root{--ink:#17211c;--soft:#55635b;--main:#1f5b3f;--page:#fff;--line:#c9d3cd;--edge:#7b8a81;--mist:#eef3f0;--mark:#fff1b8;--focus:#b45309}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--page);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}ul{list-style:none;margin:0;padding:0}[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}button,.button{display:inline-block;text-decoration:none;cursor:pointer;min-height:2.5rem;padding:.4rem 1rem;border:1px solid var(--main);background:var(--main);color:#fff;border-radius:3px}
+button.quiet,.button.quiet{background:#fff;color:var(--main)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}.meta{color:var(--soft)}.asked{overflow-wrap:anywhere}
+.source{display:grid;width:100%;text-decoration:none;border:1px solid var(--line);border-radius:3px;text-align:left;background:#fff;color:var(--ink);border-color:var(--line);align-items:baseline}.num{font-weight:700}
+.report{border:1px solid var(--line);background:#fff;padding:1rem;margin-top:1rem}.reasons{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:.6rem 0 .9rem}.reasons input{width:1.1rem;height:1.1rem;accent-color:var(--main);vertical-align:-.15rem}.report .row{margin-top:.9rem}.report.sent{border-left:5px solid var(--main)}
+.report h2{font-size:1rem}.report textarea{display:block;width:100%;border:1px solid var(--edge);padding:.4rem;margin-top:.3rem}
+.steps{list-style:none;padding:0;margin:1.2rem 0}.steps li{padding:.3rem 0 .3rem 1.9rem;position:relative}.steps li:before{position:absolute;left:0;font-weight:700}
+.steps .done{color:var(--soft)}.steps .done:before{content:"\2713";color:var(--main)}.steps .now{font-weight:600}.steps .now:before{content:"";width:1rem;height:1rem;top:.55rem;border:3px solid var(--line);border-top-color:var(--main);border-radius:50%;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.steps .now:before{animation:none}}
+header{display:flex;flex-wrap:wrap;gap:.3rem 1.5rem;align-items:center;padding:.7rem 1.5rem;border-bottom:4px solid var(--main)}header form{margin:0}header a{color:var(--main)}header strong{font-size:1.1rem;color:var(--main)}header .who{margin-left:auto}
+@media(max-width:900px){header{padding:.7rem 1rem}header .who{margin-left:0;flex-basis:100%}}
