@@ -42,6 +42,13 @@ class FirstScreen(unittest.TestCase):
     def ask(self, client, question=QUESTION, **more):
         return html.unescape(client.post("/ask", data={"question": question, **more}).text)
 
+    def test_the_pages_have_the_text_size_of_all_fernhaven_tools(self):
+        look = (Path(askpage.__file__).parent / "static" / "look.css").read_text("utf-8")
+        self.assertIn("html{font-size:87.5%}body{font-size:1rem;line-height:1.5}", look)  # 14 pixels on a laptop
+        phone = look[look.index("@media(max-width:860px)"):]
+        self.assertIn("html{font-size:93.75%}", phone)  # 15 pixels on a phone
+        self.assertIn("input,select,textarea,#q,.home #q{font-size:16px}", phone)  # a smaller size makes a phone zoom in
+
     def test_the_greeting_has_the_first_name_and_the_top_only_the_team(self):
         page = self.client("service").get("/ask").text
         self.assertRegex(page, r"<h1>Good (morning|afternoon|evening), Farah</h1>")

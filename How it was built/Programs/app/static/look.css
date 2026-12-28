@@ -47,3 +47,10 @@ header{padding:.6rem 1rem;min-height:0;gap:.6rem}header .who{flex-basis:auto;mar
 @media(max-width:900px){.wide:before,.tall:before,.test-report:before{content:"Move the table sideways to see every column";display:block;position:sticky;left:0;width:max-content;max-width:88vw;color:var(--soft);font-size:.92rem;padding:.3rem 0 .5rem}}
 @media(max-width:480px){header button,header .button,header .brand strong,header .brand span{white-space:nowrap}header .brand strong{font-size:1rem}header:has(form) .brand svg{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Sizes that all Fernhaven tools share: 14 pixels on a laptop, 15 on a phone. The rest is a share of that. Last, so that they win. */
+html{font-size:87.5%}body{font-size:1rem;line-height:1.5}:root{--r-big:14px}
+h1,#hello h1,.asked{font-size:1.6rem;line-height:1.25}h2,#sign h2,.ptop h2{font-size:1.15rem}nav h2,#examples h2,.sh,.report h2{font-size:1rem}
+.answer,.message,.home #q{font-size:1rem}.answer{line-height:1.6}.note,.old small{font-size:.92rem}
+button,.button,input,select,#sign input,.example{min-height:2.55rem}input[type=checkbox],input[type=radio],.old{min-height:0}.source{min-height:2.55rem}.old{padding:.5rem .6rem}.actions button{min-height:2rem}
+.desk main{max-width:54rem}.home #ask .box{min-height:6.5rem}#ask .box button{border-radius:var(--r)}
+@media(max-width:860px){html{font-size:93.75%}button,.button,input,select,#sign input,.example,.old{min-height:44px}input[type=checkbox],input[type=radio]{min-height:0}input,select,textarea,#q,.home #q{font-size:16px}}
