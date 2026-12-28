@@ -104,7 +104,15 @@ You need Windows, Python 3.13 and [Ollama](https://ollama.com/). The two models 
 2. Get the two models: `ollama pull gemma4:e4b` and `ollama pull qwen3-embedding:0.6b`.
 3. In the folder `How it was built/Programs`, run `python -m venv .venv` and then `.venv\Scripts\pip install -r requirements.txt`.
 4. Double-click `Start assistant.bat`. On the first start, one button creates the made-up accounts and shows their new passwords once.
-5. Sign in as `admin`, add the files from `Shared/Library`, and choose who can open each one.
+5. Sign in as `admin`, add the files from `Shared/Library`, and choose who can open each one with "Change access". Nobody can use a document before that. This is the access in the example:
+
+   | Who can open it | Documents |
+   | --- | --- |
+   | Everyone, also without signing in | 01, 02, 03, 04 (both), 05, 06, 07, 15, 18 and 21 |
+   | Only Compliance, and Product and Marketing | 08 |
+   | Only Compliance | 20 |
+   | Only Change | 24 |
+   | Everyone who signs in | All the others |
 
 ## Files
 
