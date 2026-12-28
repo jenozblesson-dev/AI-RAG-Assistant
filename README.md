@@ -1,4 +1,4 @@
-# AI RAG assistant
+# AI RAG Assistant
 
 **A private AI assistant for an investment company. Staff ask a question in plain English, and get an answer from the company's own documents, with its source.**
 
