@@ -2,6 +2,8 @@
 
 **A private AI assistant for an investment company. Staff ask a question in plain English, and get an answer from the company's own documents, with its source.**
 
+Part of [my portfolio](https://jenozblesson-dev.github.io/#assistant) of AML and AI projects.
+
 ![The home page, with one question box and suggested questions](screenshots/home-page.png)
 
 > This is a personal project. The company, Fernhaven Wealth, and its staff and documents are made up. The assistant makes mistakes, so check the source. It is not financial or legal advice.
