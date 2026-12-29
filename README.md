@@ -75,7 +75,7 @@ The five connected apps run together on my laptop.
 | [Payments](https://github.com/jenozblesson-dev/AI-Payments) | Matches money that arrives, and sends money out |
 | [Client portal](https://github.com/jenozblesson-dev/AI-Client-Portal) | Clients see their account and send requests |
 | [Complaints agent](https://github.com/jenozblesson-dev/AI-Complaints-Agent) | Logs complaints, tracks deadlines and prepares the reply |
-| [UK AML language model](https://github.com/jenozblesson-dev/AI-uk-aml) | A small language model about UK money laundering rules, trained from scratch. A separate project |
+| [UK AML language model](https://github.com/jenozblesson-dev/AI-UK-AML) | A small language model about UK money laundering rules, trained from scratch. A separate project |
 
 ## Run it on your own computer
 
