@@ -214,7 +214,7 @@ class OneBox(unittest.TestCase):
     def test_the_logo_opens_the_homepage_on_every_page(self):
         admin = self.client("admin")
         for client, address in ((self.client(), "/ask"), (self.client(), "/sign-in"), (admin, "/ask"), (admin, "/admin"), (admin, "/admin/tests")):
-            self.assertRegex(client.get(address).text, r'<a class="brand" href="/ask"[^>]*><svg')
+            self.assertRegex(client.get(address).text, r'<a class="(brand|top)" href="/ask"[^>]*>(<span class="logo">|<svg)')
 
 
 class OlderRecord(unittest.TestCase):

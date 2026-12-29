@@ -32,7 +32,7 @@ This way of working is called RAG, retrieval-augmented generation: first search 
 
 **A yearly charge, with each step of the sum**
 
-![The yearly charge on 250,000 pounds, worked out from the table of charges](screenshots/answer-with-calculation.png)
+![The yearly charge on 300,000 pounds, worked out from the table of charges](screenshots/answer-with-calculation.png)
 
 ## Results
 

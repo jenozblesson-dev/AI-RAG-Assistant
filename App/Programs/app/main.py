@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import accounts, answering, askpage, changes, followup, gemma, general, library, pages, problems, reading, record, report, testruns
 
@@ -115,6 +116,7 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
         reader.join(10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.mount("/static", StaticFiles(directory=askpage.STATIC))
 
     def person(request: Request):
         """The person as the account is now, so a change of team or a closed account counts at once."""
@@ -167,17 +169,18 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
         return account
 
     def links_for(account):
-        links = [("/admin", "Admin")] * (account["team"] == "Admin")
+        """The menu at the left: the pages that this person can open."""
+        links = [("/ask", "Ask"), *(pages.TABS if account["team"] == "Admin" else ())]
         links += [("/access-changes", "Access changes")] * (account["job"] == MLRO)
         links += [("/hidden-test-answers", "Hidden test answers")] * (account["job"] in READS_HIDDEN_ANSWERS)
-        return " ".join(f'<a href="{address}">{name}</a>' for address, name in links)
+        return links
 
     def message_page(title, message, status, account=None):
         body = f'<h1>{title}</h1>\n<p>{escape(message)}</p>\n<p><a href="/ask">Back to Ask</a></p>\n'
-        return HTMLResponse(pages.page(title, body, account), status_code=status)
+        return HTMLResponse(pages.page(title, body, account, links_for(account) if account else ()), status_code=status)
 
     def admin_page(account, tab, body, refresh=0):
-        return pages.page(f"Admin: {tab}", body, account, pages.ASK, tab, refresh)
+        return pages.page(f"Admin: {tab}", body, account, links_for(account), tab, refresh)
 
     @app.exception_handler(SignInNeeded)
     def sign_in_needed(request, error):
@@ -228,13 +231,13 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
     def sign_in_page(ended: bool = False, account=Depends(visitor)):
         if not guest(account):
             return RedirectResponse("/ask", status_code=303)
-        return ask_page_for(account, sign_in=(ENDED if ended else "", ""))
+        return pages.sign_in(ENDED if ended else "")
 
     @app.post("/sign-in", response_class=HTMLResponse)
     def sign_in(name: str = Form(""), password: str = Form("")):
         account = staff.sign_in(name.strip(), password)
         if not account:
-            return ask_page_for(GUEST, sign_in=(LOCKED if staff.is_locked(name.strip()) else REFUSED, name.strip()))
+            return pages.sign_in(LOCKED if staff.is_locked(name.strip()) else REFUSED, name.strip())
         key = secrets.token_urlsafe(32)
         signed_in[key] = [account["name"], clock()]
         answer = RedirectResponse("/ask", status_code=303)
@@ -262,12 +265,12 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
         doc = next((d for d in lib.documents() if d["number"] == "02" and d["status"] == "Ready" and library.can_open(d, account["team"])), None)
         return askpage.who_to_ask(doc) if doc and any(p["section"] == "Who to ask" for p in lib.passages(doc["id"])) else ""
 
-    def ask_page_for(account, question=None, answer=None, conversation=(), report="", sign_in=None, in_general=False):
+    def ask_page_for(account, question=None, answer=None, conversation=(), report="", in_general=False):
         in_library = {d["id"] for d in lib.documents()}
         return askpage.page(
             account, links_for(account), conversation=conversation, entries=None if guest(account) else [e for e in asked.entries() if own(e, account)],
             examples=[*GUEST_EXAMPLES, *general.EXAMPLES] if guest(account) else [*EXAMPLES.get(account["team"], EXAMPLES["Admin"]), general.EXAMPLES[0]],
-            question=question, hour=time.localtime(clock()).tm_hour, sign_in=sign_in,
+            question=question, hour=time.localtime(clock()).tm_hour,
             result=askpage.general_part(question, answer, report) if answer and in_general else askpage.result_part(question, answer, report, who_to_ask(account) if answer.text == answering.NOT_FOUND else
                                        askpage.ONLY_OPEN if guest(account) and answer.sources else "",
                                        answer.text == NOT_OPEN) if answer else "",
@@ -508,7 +511,7 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
 
     @app.get("/access-changes", response_class=HTMLResponse)
     def access_changes_page(account=Depends(mlro_only)):
-        return pages.page("Access changes", pages.changes(access_changes.all()), account, pages.ASK)
+        return pages.page("Access changes", pages.changes(access_changes.all()), account, links_for(account), "Access changes")
 
     def result_of(entry):
         text = entry["answer"]
@@ -637,13 +640,13 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
         run = next((r for r in runs if r["id"] == run_id), runs[0] if runs else None)
         rows = tests.answers(run["id"]) if run else []
         busy = bool(runs) and runs[0]["state"] == testruns.RUNNING
-        links = " | ".join(f'<a href="/admin/tests?run={r["id"]}">Run {r["id"]}</a>' for r in runs)
+        links = "".join(f'<a href="/admin/tests?run={r["id"]}"{" aria-current=true" * (r == run)}>Run {r["id"]}</a>' for r in runs)
         # While questions are being asked, the page reloads itself, so marks can be given only when the run has ended
         table = "" if busy or not rows else pages.MARKS.format(
             address=f"/admin/tests/{run['id']}", rows="".join(test_row(r, can_read(r, account), no_reason) for r in rows))
         return admin_page(account, "Tests", pages.TESTS.format(
             heading="Tests", start=pages.START_TEST, table=table, message="".join(map(pages.message, test_message)),
-            runs=f"<p>{links}</p>\n" if runs else "", summary=summary(run, rows) if run else ""), refresh=5 if busy else 0)
+            runs=f'<div class="views">{links}</div>\n' if runs else "", summary=summary(run, rows) if run else ""), refresh=5 if busy else 0)
 
     @app.get("/admin/tests", response_class=HTMLResponse)
     def tests_list(run: int | None = None, account=Depends(admin_only)):
@@ -729,7 +732,7 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
             facts["Earlier final runs"] = "; ".join(f"{pages.when(r['started'])}: {report.score(r, tests.answers(r['id']))}" for r in earlier)
         title = f"Test report, {run['name']} questions, {pages.when(run['started']).split(',')[0]}"  # also the name of the PDF
         return pages.page(title, pages.report(run, report.verdict(run, rows, checks), facts, checks,
-                                              [report_row(row, account) for row in rows]), account, pages.ASK, "Tests")
+                                              [report_row(row, account) for row in rows]), account, links_for(account), "Tests")
 
     @app.get("/admin/tests/{run_id}/checks", response_class=HTMLResponse)
     def checks_page(run_id: int, account=Depends(admin_only)):
@@ -757,10 +760,10 @@ def create_app(lib, staff, retry_seconds=5, ai=gemma.Gemma(), clock=time.time, p
         rows = [r for r in tests.answers(run["id"]) if r["restricted"] and can_read(r, account)] if run else []
         table = pages.MARKS.format(address=f"/hidden-test-answers/{run['id']}", rows="".join(
             test_row(r, True, no_reason) for r in rows)) if rows else "<p>There are no hidden test answers for you.</p>"
-        links = " | ".join(f'<a href="/hidden-test-answers?run={r["id"]}">Run {r["id"]}</a>' for r in runs)
+        links = "".join(f'<a href="/hidden-test-answers?run={r["id"]}"{" aria-current=true" * (r == run)}>Run {r["id"]}</a>' for r in runs)
         return pages.page("Hidden test answers", pages.TESTS.format(
-            heading="Hidden test answers", message="", start="", runs=f"<p>{links}</p>\n" if runs else "", summary="", table=table),
-            account, pages.ASK)
+            heading="Hidden test answers", message="", start="", runs=f'<div class="views">{links}</div>\n' if runs else "", summary="", table=table),
+            account, links_for(account), "Hidden test answers")
 
     @app.get("/hidden-test-answers", response_class=HTMLResponse)
     def hidden_answers(run: int | None = None, account=Depends(hidden_answers_only)):

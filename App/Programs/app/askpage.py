@@ -8,29 +8,16 @@ from pathlib import Path
 from app import answering, general, pages, problems
 
 STATIC = Path(__file__).parent / "static"
-STYLE, SCRIPT = ((STATIC / name).read_text(encoding="utf-8") for name in ("ask.css", "ask.js"))
-STYLE = pages.BASE + STYLE + pages.LOOK
 
-PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{title}</title>{icon}<style>{style}</style></head><body>
-{header}<div class="desk{kind}">
-<main>{hello}<form id="ask" method="post" action="/ask"><input type="hidden" id="conversation" name="conversation" value="{conversation}" autocomplete="off">{staff}
-<div class="box"><textarea id="q" name="question" maxlength="500" required{focus} autocomplete="off" rows="1" aria-label="Your question" placeholder="{prompt}"></textarea><button>Ask</button></div></form>
+BODY = """<section id="start"{panel}>{hello}<form id="ask" method="post" action="/ask"><input type="hidden" id="conversation" name="conversation" value="{conversation}" autocomplete="off">{staff}
+<div class="askbox"><textarea id="q" name="question" maxlength="500" required autofocus autocomplete="off" rows="1" aria-label="Your question" placeholder="{prompt}"></textarea><button>Ask</button></div></form></section>
 <section id="result" aria-live="polite">{result}</section>
-<section id="examples"><h2>{heading}</h2><ul>{examples}</ul></section></main>
-{panel}{sign}
-{earlier}</div>
-<script>{script}</script></body></html>"""
+<section id="examples"><h2>{heading}</h2><ul>{examples}</ul></section>
+"""
 
-HELLO = """<div id="hello"><h1>{title}</h1><p class="sub">{text}</p></div>"""
+HELLO = """<div id="hello"><h1>{title}</h1><p>{text}</p></div>"""
 HELP = " You can also ask for help to write, shorten or explain something."
 STAFF = '<input type="hidden" name="staff" value="1">'  # so that the app knows when the person was signed out in the meantime
-SIGN_IN = """<aside id="sign" aria-labelledby="sign-title"{hidden}><h2 id="sign-title">Sign in</h2>
-{message}<p class="note" id="kept" hidden>Your question is kept. It is asked again after you sign in.</p>
-<form method="post" action="/sign-in"><label>Sign-in name<input name="name" required{focus} autocomplete="username" value="{name}"></label>
-<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
-<div class="row"><button>Sign in</button><a class="button quiet" id="sign-close" href="/ask">Close</a></div></form></aside>"""
 IN_DOCUMENTS = ('<form method="post" action="/ask"><input type="hidden" name="question" value="{question}">'
                 '<input type="hidden" name="documents" value="1"><button class="instead quiet">Search the company documents instead</button></form>')
 SIGN_IN_BUTTON = '<br><a class="button sign-here" href="/sign-in">Sign in</a>'
@@ -44,28 +31,24 @@ REPORT = """<section class="report" id="report" aria-labelledby="report-title"><
 REPORTED = '<section class="report sent" id="report" tabindex="-1"><p>Your report was sent to the Admin.</p></section>'
 
 
-def page(account, links, result, panel, entries, conversation, examples, question=None, hour=12, sign_in=None):
+def page(account, links, result, panel, entries, conversation, examples, question=None, hour=12):
     """The conversation is the numbers of its last questions. They go back to the app with the next question.
 
-    Without entries (None) the person is not signed in: there is no list of earlier questions, and the page can sign in.
-    Sign_in is None, or the message and the name for the open sign-in part, such as ("The password is wrong", "service").
+    Without entries (None) the person is not signed in, and there is no list of earlier questions.
     """
     guest = entries is None
-    message, name = sign_in or ("", "")
     if question:
         heading = "You could also ask"
     else:
         heading = "Try one of these" if guest else f"Questions that {account['team']} might ask"
-    return PAGE.format(
-        title="Company assistant", icon=pages.ICON, style=STYLE, script=SCRIPT, header=pages.header(account, links),
-        kind=" open" * bool(panel or sign_in) + " alone" * guest + " home" * (not question),
-        hello="" if question else _hello(account, hour), staff="" if guest else STAFF, focus="" if sign_in else " autofocus",
+    body = BODY.format(
+        panel="" if question else ' class="green"', hello="" if question else _hello(account, hour), staff="" if guest else STAFF,
         prompt="Ask a follow-up" if question else "Type your question", conversation=",".join(map(str, conversation)),
-        result=result, panel=panel, heading=escape(heading), examples="".join(
-            f'<li><button type="button" class="example">{escape(example)}</button></li>' for example in examples if example != question),
-        sign=SIGN_IN.format(hidden="" if sign_in else " hidden", focus=" autofocus" * bool(sign_in), name=escape(name),
-                            message=pages.message(message) if message else "") if guest else "",
-        earlier="" if guest else f'<nav aria-label="Earlier questions"><h2>Earlier questions</h2>{_earlier(entries)}</nav>')
+        result=result, heading=escape(heading), examples="".join(
+            f'<li><button type="button" class="example">{escape(example)}</button></li>' for example in examples if example != question))
+    return pages.frame(pages.TOOL, body, account, links, "Ask", styles="ask", kind=" open" * bool(panel) + " home" * (not question), beside=panel,
+                       more="" if guest else f'<div id="earlier"><h2>Earlier questions</h2>{_earlier(entries)}</div>',
+                       script='<script src="/static/ask.js"></script>')
 
 
 def _hello(account, hour):
@@ -129,7 +112,7 @@ def answer_part(answer, sign_in=False):
             if newer:
                 parts.append("rules")
         elif text == answering.DISAGREE:
-            parts.append(f'<h2 class="warn">{text}</h2>')
+            parts.append(f'<h2 class="differ">{text}</h2>')
         else:
             parts.append(f'<p class="{"gap" if text == answering.NO_REST else "answer"}">{escape(text)}</p>')
     return "\n".join(f'<div class="rules">{"".join(rules)}</div>' if part == "rules" else part for part in parts) + "\n"

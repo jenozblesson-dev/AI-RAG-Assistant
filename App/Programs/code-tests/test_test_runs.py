@@ -113,7 +113,8 @@ class TestRuns(unittest.TestCase):
             self.assertEqual(self.browser(name).post("/admin/tests/run").status_code, 403)
         links = {name: re.findall(r'<a href="([^"]+)"', self.browser(name).get("/ask").text)
                  for name in ("service", "admin", "mlro")}
-        self.assertEqual(links, {"service": [], "admin": ["/admin"], "mlro": ["/access-changes", "/hidden-test-answers"]})
+        self.assertEqual(links, {"service": ["/ask"], "admin": ["/ask", "/admin", "/admin/people", "/admin/questions", "/admin/problems", "/admin/tests"],
+                                 "mlro": ["/ask", "/access-changes", "/hidden-test-answers"]})
         for name in ("service", "admin", "senioraml"):
             self.assertEqual(self.browser(name).get("/hidden-test-answers").status_code, 403)
 

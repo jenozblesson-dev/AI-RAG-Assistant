@@ -1,5 +1,6 @@
 // The page works without this file. With it, a question shows its progress, and one passage is open at a time.
 const $ = selector => document.querySelector(selector);
+const signedIn = !!$('#ask input[name=staff]');
 let running = null;
 
 function openPassage(link, focus) {
@@ -7,7 +8,7 @@ function openPassage(link, focus) {
   document.querySelectorAll('#panel article').forEach(article => article.hidden = !link || '#' + article.id !== link.hash);
   if ($('#panel')) $('#panel').hidden = !link;
   $('.desk').classList.toggle('open', !!link);
-  if (link && focus) $(link.hash).focus({preventScroll: innerWidth > 900});
+  if (link && focus) $(link.hash).focus({preventScroll: innerWidth > 1150});
 }
 
 function start() {
@@ -17,14 +18,6 @@ function start() {
   const number = $('#report input[name=number]'), conversation = $('#conversation').value;
   // Only numbers go into the address, never the question. With them, a refresh shows the same answer again
   if (number) history.replaceState(null, '', '/ask?earlier=' + number.value + '&conversation=' + conversation);
-}
-
-function showSign(open) {
-  openPassage(null);
-  $('#sign').hidden = !open;
-  $('.desk').classList.toggle('open', open);
-  $('#kept').hidden = !$('.asked') && !sessionStorage.again;
-  if (open) $('#sign input').focus(); else $('#q').focus();
 }
 
 async function watchSignIn() {  // after 30 minutes without activity, nothing of the staff stays on the screen
@@ -67,6 +60,7 @@ function working(question) {
   title.textContent = question;
   if ($('#hello')) $('#hello').remove();
   $('.desk').classList.remove('home');
+  $('#start').classList.remove('green');
   $('#examples').hidden = true;
   $('#q').value = '';
   $('#result').innerHTML = '<ol class="steps"></ol><div class="row"><button type="button" class="quiet stop">Stop</button></div>';
@@ -94,14 +88,14 @@ async function ask(question, documents = '') {
     if (running === run && answer.state) step(answer.state);
   }, 400);
   try {
-    const got = await fetch('/ask', {method: 'POST', body: new URLSearchParams({question, ticket: run.ticket, conversation: $('#conversation').value, documents, staff: $('#sign') ? '' : '1'})});
+    const got = await fetch('/ask', {method: 'POST', body: new URLSearchParams({question, ticket: run.ticket, conversation: $('#conversation').value, documents, staff: signedIn ? '1' : ''})});
     const page = new DOMParser().parseFromString(await got.text(), 'text/html');
     if (running !== run) return;
     if (!got.url.endsWith('/ask')) {  // the person was signed out
       sessionStorage.again = question;
       return location.assign(got.url);
     }
-    ['.desk > nav', '#result', '#examples'].forEach(part => $(part) && $(part).replaceWith(page.querySelector(part)));
+    ['#earlier', '#result', '#examples'].forEach(part => $(part) && $(part).replaceWith(page.querySelector(part)));
     if ($('#panel')) $('#panel').remove();
     if (page.querySelector('#panel')) $('main').after(page.querySelector('#panel'));
     $('#conversation').value = page.querySelector('#conversation').value;
@@ -121,7 +115,6 @@ document.addEventListener('submit', event => {
     event.preventDefault();
     sendReport(event.target);
   }
-  if (event.target.closest('#sign') && $('.asked')) sessionStorage.again = $('.asked').textContent;
   if (event.target.id !== 'ask') return;
   event.preventDefault();
   if (!running && $('#q').value.trim()) ask($('#q').value.trim());
@@ -146,15 +139,10 @@ document.addEventListener('click', event => {
   } else if (event.target.matches('.instead')) {
     event.preventDefault();
     if (!running) ask($('.asked').textContent, '1');
-  } else if (event.target.matches('#sign-open, .sign-here') && $('#sign')) {
-    event.preventDefault();
-    showSign(true);
-  } else if (event.target.matches('#sign-close')) {
-    event.preventDefault();
-    sessionStorage.removeItem('again');
-    showSign(false);
+  } else if (event.target.matches('#sign-open, .sign-here') && $('.asked')) {
+    sessionStorage.again = $('.asked').textContent;  // the sign-in page says that it is kept
   } else if (event.target.matches('.copy')) {
-    const parts = document.querySelectorAll('#result .answer, #result .gap, #result .warn, #result .rule');
+    const parts = document.querySelectorAll('#result .answer, #result .gap, #result .differ, #result .rule');
     navigator.clipboard.writeText([...parts].map(part => part.innerText).join('\n\n'));
     event.target.textContent = 'Copied';
     setTimeout(() => event.target.textContent = 'Copy answer', 1500);
@@ -175,9 +163,9 @@ document.addEventListener('keydown', event => {
 });
 
 start();
-if (!$('#sign')) {
+const again = sessionStorage.again;
+sessionStorage.removeItem('again');
+if (signedIn) {
   watchSignIn();
-  const again = sessionStorage.again;
-  sessionStorage.removeItem('again');
   if (again) ask(again);
-} else if (!$('#sign').hidden) showSign(true);
+}

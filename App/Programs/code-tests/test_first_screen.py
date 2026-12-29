@@ -43,27 +43,50 @@ class FirstScreen(unittest.TestCase):
         return html.unescape(client.post("/ask", data={"question": question, **more}).text)
 
     def test_the_pages_have_the_text_size_of_all_fernhaven_tools(self):
-        look = (Path(askpage.__file__).parent / "static" / "look.css").read_text("utf-8")
-        self.assertIn("html{font-size:87.5%}body{font-size:1rem;line-height:1.5}", look)  # 14 pixels on a laptop
+        self.assertIn('href="/static/staff.css"', self.client().get("/ask").text)
+        look = self.client().get("/static/staff.css").text
+        self.assertRegex(look, r"\nhtml\{font-size:87\.5%;[^}]*\}body\{font-size:1rem;line-height:1\.5;")  # 14 pixels on a laptop
         phone = look[look.index("@media(max-width:860px)"):]
         self.assertIn("html{font-size:93.75%}", phone)  # 15 pixels on a phone
-        self.assertIn("input,select,textarea,#q,.home #q{font-size:16px}", phone)  # a smaller size makes a phone zoom in
+        self.assertIn("input,select,textarea{font-size:max(1rem,16px)}", phone)  # a smaller size makes a phone zoom in
+        own = (Path(askpage.__file__).parent / "static" / "ask.css").read_text("utf-8")
+        self.assertNotRegex(own, r"#q\{[^}]*font-size")  # so the question box keeps that size
 
-    def test_the_greeting_has_the_first_name_and_the_top_only_the_team(self):
+    def test_every_page_has_the_frame_of_the_other_tools(self):
+        menus = {"admin": ["Ask", "Documents", "People and access", "Questions", "Problems", "Tests"], "service": ["Ask"],
+                 "mlro": ["Ask", "Access changes", "Hidden test answers"]}
+        for name, links in menus.items():
+            page = self.client(name).get("/ask").text
+            menu = page.split('<nav class="menu"')[1].split('<div id="earlier">')[0]
+            self.assertEqual(re.findall(r"<a [^>]*>([^<]+)</a>", menu), links)
+            self.assertIn(" aria-current=page>Ask<", menu)
+            self.assertNotRegex(page, r"<style| style=")
+        for address, name in (("/admin", "Documents"), ("/admin/people", "People and access"), ("/admin/tests", "Tests")):
+            self.assertIn(f" aria-current=page>{name}<", self.client("admin").get(address).text)
+        self.assertNotIn('<nav class="menu"', self.client().get("/ask").text)
+
+    def test_the_green_panel_stands_around_the_question_box_only_on_the_first_page(self):
+        client = self.client("service")
+        self.assertIn('<section id="start" class="green">', client.get("/ask").text)
+        self.assertNotIn('class="green"', self.ask(client))
+
+    def test_the_greeting_has_the_first_name_and_the_top_the_person_and_the_team(self):
         page = self.client("service").get("/ask").text
         self.assertRegex(page, r"<h1>Good (morning|afternoon|evening), Farah</h1>")
         header = page.split("<header>")[1].split("</header>")[0]
-        self.assertIn("Customer Services", header)
-        self.assertNotIn("Farah", header)
+        self.assertIn("Farah Linton<span>Customer Services</span>", header)
         self.assertIn("What would you like to know?", self.client().get("/ask").text)
 
-    def test_sign_in_opens_beside_the_question(self):
+    def test_sign_in_has_the_page_of_the_other_tools(self):
         page = self.client().get("/sign-in").text
-        self.assertIn('name="question"', page)
-        self.assertRegex(page, r'<aside id="sign"[^>]*aria-labelledby="sign-title">')
-        self.assertRegex(self.client().get("/ask").text, r'<aside id="sign"[^>]* hidden>')
-        self.assertNotIn('id="sign"', self.client("service").get("/ask").text)
+        self.assertIn("<title>Sign in - Company assistant</title>", page)
+        self.assertIn('<form class="leaf" method="post" action="/sign-in">', page)
+        self.assertIn("Answers from the company documents, with their source", page)
+        self.assertIn('id="kept" hidden>Your question is kept.', page)
+        self.assertIn('<a href="/ask">Ask without signing in</a>', page)
         self.assertEqual(self.client("service").get("/sign-in").url.path, "/ask")
+        refused = self.client().post("/sign-in", data={"name": "serv\"ice", "password": "wrong"}).text
+        self.assertIn('value="serv&quot;ice"', refused)  # the name need not be typed again
 
     # 1. Signed out while the page is open
     def test_a_question_from_a_page_that_was_signed_in_is_not_answered_as_not_signed_in(self):

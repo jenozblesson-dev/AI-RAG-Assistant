@@ -95,7 +95,8 @@ class AskPage(unittest.TestCase):
     def test_says_so_when_ollama_is_not_running(self):
         self.add("11 Withdrawals procedure.docx")
         self.reply = OSError("off")
-        self.assertIn("The assistant is not available. Please tell the Admin.", self.ask("How long does it take?"))
+        answer = self.ask("How long does a withdrawal take?").split('<section id="result"')[1].split("</section>")[0]
+        self.assertIn("The assistant is not available. Please tell the Admin.", answer)
 
     def test_the_panel_shows_the_exact_words_of_the_document(self):
         self.add("11 Withdrawals procedure.docx")

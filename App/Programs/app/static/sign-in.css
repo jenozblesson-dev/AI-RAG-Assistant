@@ -1,0 +1,23 @@
+/* The sign-in page of every Fernhaven tool. It needs no other file and nothing from the internet.
+   Load only this file on the sign-in page, so that the tool's own styles can't change it. */
+:root{color-scheme:light;--ink:#17211c;--soft:#55635b;--main:#1f5b3f;--mist:#eef3f0;--edge:#7b8a81;--warn:#a65f00;--warn-soft:#fff9ec}
+*{box-sizing:border-box}html{font-size:87.5%}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;position:relative;background:#fff;color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,sans-serif}
+.back{position:absolute;inset:0;overflow:hidden}.back svg{position:absolute;left:4vw;top:-8vh;height:128vh;width:auto}.stem{fill:#eef3f0}.fern{fill:#d5e5dc;transform-box:fill-box;transform-origin:0 100%;animation:open .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes open{from{transform:scale(.2)}}
+.top,.gate,.foot{position:relative}.top{padding:1.5rem 2rem;display:flex;align-items:center;gap:.75rem;color:var(--main)}.top svg{width:2.6rem;height:2.6rem}
+.gate{display:grid;align-items:center;justify-content:end;padding:1rem 13vw 1rem 2rem}
+.leaf{width:24rem;max-width:100%;margin:0;padding:2.2rem 2.2rem 2rem;border-radius:5rem 14px 5rem 14px;background:var(--main);color:#fff}
+.leaf h1{font-size:1.6rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 1.2rem}.leaf label{display:block;margin-bottom:1rem;font-weight:600}
+.leaf input{display:block;width:100%;min-height:2.55rem;margin-top:.25rem;padding:.45rem .7rem;border:1px solid #fff;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-weight:400}
+.leaf button{font:inherit;cursor:pointer}.go{width:100%;min-height:2.55rem;margin-top:.4rem;border:0;border-radius:10px;background:#fff;color:var(--main);font-weight:600!important}.go:hover{background:var(--mist)}
+.pass{position:relative;margin-bottom:1rem}.pass label{margin:0}.pass input{padding-right:4.6rem}.pass button{position:absolute;right:.35rem;bottom:.17rem;min-height:2.2rem;padding:.1rem .7rem;border:0;border-radius:8px;background:none;color:var(--main);text-decoration:underline}.pass button:hover{background:var(--mist)}
+.wrong{margin:0 0 1rem;padding:.6rem .8rem;border:1px solid var(--warn);border-radius:10px;background:var(--warn-soft);color:var(--ink)}
+:focus-visible{outline:3px solid #ffd08a;outline-offset:2px}.pass button:focus-visible{outline-color:#b45309;outline-offset:0}
+.foot{padding:1.2rem 2rem;text-align:right;color:var(--soft);font-size:.92rem}.foot p{margin:0}
+@media(max-width:860px){.back svg{left:-22vw;top:6vh;height:100vh}.top{padding:1.1rem}.top svg{width:2.3rem;height:2.3rem}.gate{align-items:start;justify-content:stretch;padding:3rem 1.1rem 1.5rem}
+.leaf{width:100%;max-width:22rem;margin:0 auto;padding:2rem 1.7rem 1.8rem;border-radius:4rem 14px 4rem 14px}.leaf input,.go{min-height:44px}.leaf input{font-size:16px}.pass button{bottom:6px;min-height:32px}.foot{padding:1.1rem;text-align:left}}
+@media(prefers-reduced-motion:reduce){.fern{animation:none}}
+/* What the tool is for, beside the box, as on the client portal's first page. The pale F stands behind the box, so that no words are on its edge. */
+.first{grid-template-columns:minmax(0,1fr) 24rem;gap:4rem;justify-content:stretch;padding:1rem 11vw 1rem 12vw}.back:has(~.first) svg{left:auto;right:-9vw;top:-10vh}.hello h2{max-width:31rem;font-size:2.5rem;line-height:1.15;letter-spacing:-.025em;color:var(--main);margin:0;font-weight:600;text-wrap:balance}
+@media(max-width:860px){.first{grid-template-columns:minmax(0,1fr);gap:1.6rem;padding:1rem 1.1rem 1.5rem;align-content:start}.back:has(~.first) svg{left:28vw;right:auto;top:8.5rem;height:35rem}.hello h2{font-size:1.6rem}.first .leaf{max-width:none}}

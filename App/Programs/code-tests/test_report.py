@@ -123,7 +123,8 @@ class ReportPages(unittest.TestCase):
         self.run_all()
         page = self.admin.get("/admin/tests/1/report").text
         self.assertRegex(page, r'<button[^>]*onclick="print\(\)"[^>]*>Save as PDF</button>')
-        self.assertIn("@media print", page)
+        self.assertIn('href="/static/admin.css"', page)
+        self.assertIn("@media print", self.admin.get("/static/admin.css").text)
         self.assertRegex(page, r'<table class="answers">\s*<thead>')  # the headings come back on every page of the PDF
         self.assertIn("<title>Test report, Practice questions, 25 December 2026</title>", page)
         self.assertIn('href="/admin/tests/1/report"', self.admin.get("/admin/tests").text)

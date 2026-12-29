@@ -63,10 +63,10 @@ class SignIn(unittest.TestCase):
         self.assertEqual(TestClient(app).get("/ask").url.path, "/set-up")
         self.assertEqual(TestClient(app).post("/set-up").headers["cache-control"], "no-store")
 
-    def test_the_top_line_shows_the_team(self):
+    def test_the_top_line_shows_the_person_and_the_team(self):
         page = self.client("service").get("/ask")
         self.assertEqual(page.url.path, "/ask")
-        self.assertIn('<span class="who">Customer Services</span>', page.text)
+        self.assertIn('<div class="who">Farah Linton<span>Customer Services</span></div>', page.text)
 
     def test_every_refusal_looks_the_same(self):
         for name, password in (("leaver", self.passwords["leaver"]), ("service", "wrong"), ("nobody", "wrong")):

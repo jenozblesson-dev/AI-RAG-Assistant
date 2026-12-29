@@ -92,7 +92,7 @@ class AdminPage(unittest.TestCase):
     def test_a_new_account_in_change_opens_24_but_not_20(self):
         self.assertIn("Robin Hale", self.add_account().text)
         new = self.browser("tester", "tester")
-        self.assertIn('<span class="who">Change</span>', new.get("/ask").text)
+        self.assertIn('<div class="who">Robin Hale<span>Change</span></div>', new.get("/ask").text)
         self.assertEqual(new.get(f"/documents/{self.id_of('24')}").status_code, 200)
         self.assertEqual(new.get(f"/documents/{self.id_of('20')}").status_code, 403)
 
@@ -111,7 +111,7 @@ class AdminPage(unittest.TestCase):
     def test_a_person_is_moved_locked_opened_and_closed(self):
         service = self.browser("service")
         self.admin.post("/admin/people/service", data={"team": "Change", "status": "Active"})
-        self.assertIn('<span class="who">Change</span>', service.get("/ask").text)
+        self.assertIn('<div class="who">Farah Linton<span>Change</span></div>', service.get("/ask").text)
         for status in ("Locked", "Closed"):
             self.admin.post("/admin/people/service", data={"team": "Change", "status": status})
             self.assertNotIn("Sign out", service.get("/ask").text)
@@ -189,7 +189,7 @@ class AdminPage(unittest.TestCase):
             self.assertNotIn("tester", page.text)
         page = self.browser("mlro").get("/access-changes").text
         self.assertIn("tester", page)
-        self.assertEqual(re.findall(r"<button[^>]*>([^<]+)", page), ["Sign out"])
+        self.assertEqual(re.findall(r"<button[^>]*>([^<]+)", page), ["Sign out", "Menu", "Sign out"])  # the second one stands in the menu on a phone
         for sql in ("DELETE FROM access_changes", "UPDATE access_changes SET new = 'x'"):
             with closing(sqlite3.connect(self.library.database)) as db, self.assertRaises(sqlite3.Error):
                 db.execute(sql)
